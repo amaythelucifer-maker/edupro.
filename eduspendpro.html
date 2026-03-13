@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduSpend Pro | Ultimate Edition</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+
+    <style>
+        :root {
+            --bg-image: url('https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1600&q=80');
+            --card-bg: rgba(255, 255, 255, 0.07);
+            --text-color: #ffffff;
+            --border: rgba(255, 255, 255, 0.15);
+        }
+        .dark-mode {
+            --bg-image: url('https://images.unsplash.com/photo-1464802686167-b939a6910659?auto=format&fit=crop&w=1600&q=80');
+            --card-bg: rgba(0, 0, 0, 0.45);
+            --text-color: #f0f0f0;
+        }
+        body {
+            font-family: 'DM Sans', Segoe UI, sans-serif;
+            background: var(--bg-image);
+            background-size: cover;
+            background-attachment: fixed;
+            margin: 0;
+            color: var(--text-color);
+            transition: 0.4s;
+            overflow-x: hidden;
+        }
+        .font-display { font-family: 'Syne', sans-serif; }
+
+        /* ─── SIDEBAR ─── */
+        .sidebar-link {
+            cursor: pointer;
+            padding: 14px 18px;
+            border-radius: 14px;
+            color: #cbd5e1;
+            margin-bottom: 4px;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+        .sidebar-link:hover { background: rgba(255, 255, 255, 0.1); }
+        .active-link { background: #6366f1; color: white; }
+
+        /* ─── PAGES ─── */
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* ─── GLASS ─── */
+        .glass {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        /* ─── LOGIN OVERLAY ─── */
+        .star { font-size: 28px; cursor: pointer; color: #444; transition: 0.2s; }
+        .star.active { color: gold; text-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
+        #loginOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #loginBg {
+            position: absolute;
+            inset: 0;
+            background: url('https://images.unsplash.com/photo-1464802686167-b939a6910659?auto=format&fit=crop&w=2000&q=80');
+            background-size: cover;
+            transition: transform 0.2s ease;
+        }
+        #loginCard { position: relative; z-index: 2; width: 350px; }
+
+        /* ─── PROGRESS / HEALTH ─── */
+        .progress-bar { height: 12px; background: rgba(0, 0, 0, 0.3); border-radius: 20px; overflow: hidden; margin-top: 10px; }
+        .progress-fill { height: 100%; transition: width 0.6s ease; }
+
+        /* ─── LESSONS ─── */
+        .lesson-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 15px; overflow: hidden; }
+        .lesson-header { padding: 15px; cursor: pointer; font-weight: bold; background: rgba(255, 255, 255, 0.08); }
+        .lesson-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease; padding: 0 15px; }
+        .lesson-content img { width: 100%; margin: 15px 0; border-radius: 10px; }
+
+        /* ─── FAQ ─── */
+        .faq-answer { max-height: 0; overflow: hidden; transition: all 0.3s ease-in-out; opacity: 0; }
+        .faq-answer.open { max-height: 500px; opacity: 1; padding: 15px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+
+        input, select, textarea { border: 1px solid rgba(255,255,255,0.1) !important; color: white !important; }
+
+        /* ─── ANALYTICS ─── */
+        .filter-btn-active { background-color: #6366f1 !important; color: white !important; font-weight: 600; }
+        .time-btn { border: 1px solid rgba(255,255,255,0.1); }
+
+        /* ══════════════════════════════════════════
+           HOME / LANDING PAGE STYLES
+        ══════════════════════════════════════════ */
+
+        /* The landing page is shown as a full-screen overlay when active.
+           It hides the sidebar layout completely. */
+        #homeView {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 500;
+            overflow-y: auto;
+            background: url('https://images.unsplash.com/photo-1464802686167-b939a6910659?auto=format&fit=crop&w=2000&q=80') center/cover fixed;
+        }
+        #homeView.active { display: block; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); }
+        ::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 10px; }
+
+        /* Home page entry animations */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(26px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .h-anim-1 { animation: fadeUp 0.7s ease both; }
+        .h-anim-2 { animation: fadeUp 0.7s 0.14s ease both; }
+        .h-anim-3 { animation: fadeUp 0.7s 0.26s ease both; }
+        .h-anim-4 { animation: fadeUp 0.7s 0.38s ease both; }
+        .h-anim-5 { animation: fadeUp 0.7s 0.50s ease both; }
+
+        /* Feature card hover lift */
+        .feat-card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255,255,255,0.10);
+            border-radius: 20px;
+            padding: 28px;
+            transition: transform 0.22s, border-color 0.22s;
+        }
+        .feat-card:hover { transform: translateY(-5px); border-color: rgba(99,102,241,0.45); }
+
+        /* Glow CTA button */
+        .glow-btn {
+            position: relative;
+            overflow: hidden;
+            background: #6366f1;
+            transition: background 0.2s;
+        }
+        .glow-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(255,255,255,0.14);
+            transform: translateX(-100%);
+            transition: transform 0.38s;
+        }
+        .glow-btn:hover { background: #818cf8; }
+        .glow-btn:hover::before { transform: translateX(0); }
+
+        /* Scrolling ticker */
+        .ticker-wrap {
+            overflow: hidden;
+            mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+        }
+        .ticker-row {
+            display: flex;
+            gap: 2.5rem;
+            animation: ticker 24s linear infinite;
+            white-space: nowrap;
+        }
+        @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+        /* Home glass for stat/about sections */
+        .home-glass {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255,255,255,0.10);
+            border-radius: 24px;
+        }
+    </style>
+</head>
+
+<body class="flex min-h-screen">
+
+<!-- ══════════════════════════════════════════════════════
+     LOGIN OVERLAY
+══════════════════════════════════════════════════════ -->
+<div id="loginOverlay">
+    <div id="loginBg"></div>
+    <div id="loginCard" class="glass text-center">
+        <div class="flex justify-center mb-4">
+            <div class="bg-indigo-600 p-3 rounded-2xl shadow-lg shadow-indigo-600/40">
+                <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+            </div>
+        </div>
+        <h2 class="font-display text-2xl font-bold mb-1 text-indigo-400">EduSpend Pro</h2>
+        <p class="text-slate-400 text-xs mb-6">Financial guidance for students</p>
+        <input id="username" class="w-full p-3 mb-3 bg-slate-900 rounded outline-none text-white" placeholder="Username">
+        <input id="password" type="password" class="w-full p-3 mb-4 bg-slate-900 rounded outline-none text-white" placeholder="Password">
+        <button onclick="login()" class="glow-btn w-full py-3 rounded font-bold transition text-white">Login</button>
+        <button onclick="guestEnter()" class="w-full mt-3 py-2 rounded font-bold text-slate-400 hover:text-white text-sm transition hover:bg-white/5">
+            Or explore as Guest →
+        </button>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     HOME / LANDING PAGE VIEW
+     (Full-screen overlay, shown on top of app layout)
+══════════════════════════════════════════════════════ -->
+<div id="homeView">
+
+    <!-- Top navbar -->
+    <nav class="sticky top-0 z-50" style="background:rgba(0,0,0,0.40);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,0.07)">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2 rounded-xl shadow-lg shadow-indigo-600/40">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+                </div>
+                <span class="font-display font-black text-lg text-indigo-400 tracking-tighter">EDUSPEND <span class="text-slate-500 font-light text-sm">PRO</span></span>
+            </div>
+            <div class="hidden md:flex items-center gap-6 text-sm text-slate-400">
+                <a href="#home-features" onclick="smoothScroll('home-features')" class="hover:text-white transition cursor-pointer">Features</a>
+                <a href="#home-how" onclick="smoothScroll('home-how')" class="hover:text-white transition cursor-pointer">How It Works</a>
+                <a href="#home-stats" onclick="smoothScroll('home-stats')" class="hover:text-white transition cursor-pointer">Impact</a>
+            </div>
+            <button onclick="enterApp()" class="glow-btn px-5 py-2.5 rounded-xl font-display font-bold text-sm text-white transition shadow-lg shadow-indigo-600/30">
+                Open App <span class="ml-1">→</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ── HERO ── -->
+    <section class="flex items-center justify-center text-center px-6 py-28 relative overflow-hidden">
+        <div class="absolute top-1/3 left-1/4 w-80 h-80 bg-indigo-700/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-1/4 right-1/5 w-64 h-64 bg-cyan-700/15 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="max-w-3xl relative">
+            <!-- Badge -->
+            <div class="h-anim-1 inline-flex items-center gap-2 text-xs font-display font-bold uppercase tracking-widest px-4 py-1.5 rounded-full mb-7"
+                 style="background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);color:#a5b4fc">
+                <span class="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse inline-block"></span>
+                Built for Indian College Students
+            </div>
+
+            <h1 class="h-anim-2 font-display font-black leading-tight tracking-tighter mb-6" style="font-size:clamp(2.4rem,6vw,3.8rem)">
+                Your Money.<br/>
+                <span style="background:linear-gradient(to right,#818cf8,#a5b4fc,#67e8f9);-webkit-background-clip:text;-webkit-text-fill-color:transparent">
+                    Your Future.
+                </span><br/>
+                Under Control.
+            </h1>
+
+            <p class="h-anim-3 text-lg leading-relaxed mb-9 max-w-xl mx-auto" style="color:#94a3b8">
+                EduSpend Pro is a free, all-in-one financial guidance tool for students. Track every rupee, learn investing fundamentals, run financial calculations, and build habits that last a lifetime.
+            </p>
+
+            <div class="h-anim-4 flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="enterApp()" class="glow-btn px-9 py-4 rounded-2xl font-display font-black text-base text-white transition shadow-2xl shadow-indigo-600/30 flex items-center justify-center gap-2">
+                    🚀 Start Tracking — It's Free
+                </button>
+                <button onclick="smoothScroll('home-features')" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12)" class="px-9 py-4 rounded-2xl font-bold text-sm text-slate-300 hover:text-white hover:bg-white/10 transition flex items-center justify-center gap-2">
+                    ▶ See Features
+                </button>
+            </div>
+
+            <p class="h-anim-5 text-xs mt-5" style="color:#475569">No sign-up required · No ads · 100% free for students</p>
+        </div>
+    </section>
+
+    <!-- ── TICKER ── -->
+    <div class="ticker-wrap py-3" style="border-top:1px solid rgba(255,255,255,0.06);border-bottom:1px solid rgba(255,255,255,0.06);background:rgba(0,0,0,0.2)">
+        <div class="ticker-row text-xs font-mono" style="color:#475569">
+            <span>💸 Track Expenses</span><span>📈 Health Score</span><span>🎓 Student-First</span><span>📚 Finance Lessons</span><span>🧮 SIP Calculator</span><span>📊 Analytics Charts</span><span>📋 Transaction Ledger</span><span>🔔 Smart Alerts</span><span>❓ 100+ FAQ</span><span>💡 Diary & Notes</span>
+            <span>💸 Track Expenses</span><span>📈 Health Score</span><span>🎓 Student-First</span><span>📚 Finance Lessons</span><span>🧮 SIP Calculator</span><span>📊 Analytics Charts</span><span>📋 Transaction Ledger</span><span>🔔 Smart Alerts</span><span>❓ 100+ FAQ</span><span>💡 Diary & Notes</span>
+        </div>
+    </div>
+
+    <!-- ── FEATURES ── -->
+    <section id="home-features" class="max-w-6xl mx-auto px-6 py-20">
+        <div class="text-center mb-14">
+            <p class="font-display font-black text-xs uppercase tracking-widest text-indigo-400 mb-2">What We Offer</p>
+            <h2 class="font-display font-black tracking-tighter" style="font-size:clamp(1.8rem,4vw,2.8rem)">
+                Everything a student needs<br/>to master their money
+            </h2>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-6">
+            <!-- Card 1 -->
+            <div class="feat-card">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl mb-5" style="background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.25);color:#818cf8">💳</div>
+                <h3 class="font-display font-black text-lg mb-2">Transaction Tracker</h3>
+                <p class="text-sm leading-relaxed" style="color:#94a3b8">Log every income and expense instantly. From pocket money to canteen bills — every rupee counted, every entry reflected in your health score live.</p>
+                <div class="mt-5 space-y-1.5">
+                    <div class="flex justify-between text-xs"><span style="color:#34d399">+ Pocket Money</span><span style="color:#64748b">₹5,000</span></div>
+                    <div class="flex justify-between text-xs"><span style="color:#f87171">− Canteen</span><span style="color:#64748b">₹120</span></div>
+                    <div class="flex justify-between text-xs"><span style="color:#f87171">− Books</span><span style="color:#64748b">₹450</span></div>
+                </div>
+            </div>
+            <!-- Card 2 -->
+            <div class="feat-card">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl mb-5" style="background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.25);color:#34d399">❤️</div>
+                <h3 class="font-display font-black text-lg mb-2">Financial Health Score</h3>
+                <p class="text-sm leading-relaxed" style="color:#94a3b8">A live 0–100 score that shows how well your balance holds up against your income. Goes red when you're overspending — before you run out of money.</p>
+                <div class="mt-5">
+                    <div class="h-2.5 rounded-full overflow-hidden" style="background:rgba(0,0,0,0.4)">
+                        <div class="h-full rounded-full" style="width:72%;background:linear-gradient(to right,#6366f1,#22d3ee)"></div>
+                    </div>
+                    <div class="flex justify-between text-xs mt-1" style="color:#475569"><span>0</span><span>Sample: 72/100</span><span>100</span></div>
+                </div>
+            </div>
+            <!-- Card 3 -->
+            <div class="feat-card">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl mb-5" style="background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.25);color:#fbbf24">📊</div>
+                <h3 class="font-display font-black text-lg mb-2">Analytics Dashboard</h3>
+                <p class="text-sm leading-relaxed" style="color:#94a3b8">Spending breakdown donut chart, running balance line chart, and top expense category — all updating live as you log transactions.</p>
+                <div class="mt-4 flex gap-2 flex-wrap">
+                    <span class="text-xs px-2.5 py-1 rounded-lg font-bold" style="background:rgba(99,102,241,0.15);color:#a5b4fc;border:1px solid rgba(99,102,241,0.2)">Donut Chart</span>
+                    <span class="text-xs px-2.5 py-1 rounded-lg font-bold" style="background:rgba(99,102,241,0.15);color:#a5b4fc;border:1px solid rgba(99,102,241,0.2)">Line Chart</span>
+                    <span class="text-xs px-2.5 py-1 rounded-lg font-bold" style="background:rgba(99,102,241,0.15);color:#a5b4fc;border:1px solid rgba(99,102,241,0.2)">Category View</span>
+                </div>
+            </div>
+            <!-- Card 4 -->
+            <div class="feat-card">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl mb-5" style="background:rgba(6,182,212,0.15);border:1px solid rgba(6,182,212,0.25);color:#22d3ee">🧮</div>
+                <h3 class="font-display font-black text-lg mb-2">Financial Calculators</h3>
+                <p class="text-sm leading-relaxed" style="color:#94a3b8">Built-in SIP wealth calculator, EMI calculator, and compound interest calculator. Plan your investments, loans, and returns without leaving the app.</p>
+                <div class="mt-4 space-y-1 text-xs" style="color:#64748b">
+                    <div class="flex items-center gap-2"><span style="color:#22d3ee">✓</span> SIP Maturity Calculator</div>
+                    <div class="flex items-center gap-2"><span style="color:#22d3ee">✓</span> EMI & Loan Planner</div>
+                    <div class="flex items-center gap-2"><span style="color:#22d3ee">✓</span> Compound Interest</div>
+                </div>
+            </div>
+            <!-- Card 5 -->
+            <div class="feat-card">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl mb-5" style="background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.25);color:#c084fc">🎓</div>
+                <h3 class="font-display font-black text-lg mb-2">Finance Lessons</h3>
+                <p class="text-sm leading-relaxed" style="color:#94a3b8">19 curated video lessons on investing, SIPs, emergency funds, mutual funds, and wealth-building — all in one place, right inside the app.</p>
+                <div class="mt-4 flex gap-2 flex-wrap">
+                    <span class="text-xs px-2.5 py-1 rounded-lg font-bold" style="background:rgba(168,85,247,0.15);color:#c084fc;border:1px solid rgba(168,85,247,0.2)">19 Lessons</span>
+                    <span class="text-xs px-2.5 py-1 rounded-lg font-bold" style="background:rgba(168,85,247,0.15);color:#c084fc;border:1px solid rgba(168,85,247,0.2)">Video Format</span>
+                </div>
+            </div>
+            <!-- Card 6 -->
+            <div class="feat-card">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl mb-5" style="background:rgba(236,72,153,0.15);border:1px solid rgba(236,72,153,0.25);color:#f472b6">❓</div>
+                <h3 class="font-display font-black text-lg mb-2">Finance Encyclopedia</h3>
+                <p class="text-sm leading-relaxed" style="color:#94a3b8">100+ searchable financial terms and questions — from SIP and ETF to CAPM and Modern Portfolio Theory. Your glossary for financial literacy.</p>
+                <div class="mt-4 p-3 rounded-xl text-xs" style="background:rgba(0,0,0,0.3);color:#94a3b8;border:1px solid rgba(255,255,255,0.06)">
+                    "What is Compound Interest?" → <span style="color:#a5b4fc">Interest on principal AND accumulated interest of previous periods...</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── HOW IT WORKS ── -->
+    <section id="home-how" style="border-top:1px solid rgba(255,255,255,0.05);background:rgba(0,0,0,0.2)" class="py-20 px-6">
+        <div class="max-w-4xl mx-auto">
+            <div class="text-center mb-14">
+                <p class="font-display font-black text-xs uppercase tracking-widest text-indigo-400 mb-2">Simple as 1-2-3</p>
+                <h2 class="font-display font-black tracking-tighter" style="font-size:clamp(1.8rem,4vw,2.6rem)">How EduSpend Pro works</h2>
+            </div>
+            <div class="grid md:grid-cols-3 gap-10">
+                <div class="text-center">
+                    <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-display font-black text-indigo-400 mx-auto mb-5"
+                         style="background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.25)">1</div>
+                    <h3 class="font-display font-black text-lg mb-2">Login & Set Up</h3>
+                    <p class="text-sm leading-relaxed" style="color:#94a3b8">Enter your name to get started — no email, no password required. Or tap "Guest" to explore immediately. Your data stays private in your browser.</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-display font-black text-indigo-400 mx-auto mb-5"
+                         style="background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.25)">2</div>
+                    <h3 class="font-display font-black text-lg mb-2">Log Transactions</h3>
+                    <p class="text-sm leading-relaxed" style="color:#94a3b8">Add income and expenses as they happen. Watch your Financial Health Score and analytics charts update in real time with every entry.</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-display font-black text-indigo-400 mx-auto mb-5"
+                         style="background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.25)">3</div>
+                    <h3 class="font-display font-black text-lg mb-2">Learn & Grow</h3>
+                    <p class="text-sm leading-relaxed" style="color:#94a3b8">Use the Calculators to plan investments, browse Lessons to build knowledge, and explore the Encyclopedia to understand financial concepts.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── STATS / IMPACT ── -->
+    <section id="home-stats" class="py-20 px-6">
+        <div class="max-w-4xl mx-auto">
+            <div class="home-glass p-10 md:p-14 grid md:grid-cols-4 gap-8 text-center">
+                <div>
+                    <div class="font-display font-black text-4xl mb-1" style="color:#818cf8">₹5K</div>
+                    <p class="text-xs uppercase tracking-widest" style="color:#475569">Avg student monthly budget</p>
+                </div>
+                <div>
+                    <div class="font-display font-black text-4xl mb-1" style="color:#34d399">100+</div>
+                    <p class="text-xs uppercase tracking-widest" style="color:#475569">Finance Q&A covered</p>
+                </div>
+                <div>
+                    <div class="font-display font-black text-4xl mb-1" style="color:#fbbf24">19</div>
+                    <p class="text-xs uppercase tracking-widest" style="color:#475569">Curated video lessons</p>
+                </div>
+                <div>
+                    <div class="font-display font-black text-4xl mb-1" style="color:#22d3ee">100%</div>
+                    <p class="text-xs uppercase tracking-widest" style="color:#475569">Free, forever</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── ABOUT / MISSION ── -->
+    <section style="border-top:1px solid rgba(255,255,255,0.05);background:rgba(0,0,0,0.2)" class="py-20 px-6">
+        <div class="max-w-4xl mx-auto">
+            <div class="text-center mb-10">
+                <p class="font-display font-black text-xs uppercase tracking-widest text-indigo-400 mb-2">Our Mission</p>
+                <h2 class="font-display font-black tracking-tighter" style="font-size:clamp(1.8rem,4vw,2.6rem)">Bridging education &<br/>financial empowerment</h2>
+            </div>
+            <div class="home-glass p-8 md:p-12">
+                <p class="text-lg leading-relaxed mb-6" style="color:#cbd5e1">
+                    Most students graduate knowing calculus but not compound interest. They understand algorithms but not asset allocation. <strong class="text-white">EduSpend Pro</strong> exists to fix that gap — offering a beautiful, free tool that makes financial literacy practical, not theoretical.
+                </p>
+                <div class="grid md:grid-cols-2 gap-6 mt-8">
+                    <div class="p-5 rounded-xl" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08)">
+                        <h3 class="font-display font-black mb-2" style="color:#818cf8">Our Vision</h3>
+                        <p class="text-sm leading-relaxed" style="color:#94a3b8">A financially literate generation that manages debt effectively and grows wealth through informed, confident investing decisions.</p>
+                    </div>
+                    <div class="p-5 rounded-xl" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08)">
+                        <h3 class="font-display font-black mb-2" style="color:#818cf8">The Platform</h3>
+                        <p class="text-sm leading-relaxed" style="color:#94a3b8">EduSpend combines a live Ledger, real-time Analytics, powerful Calculators, video Lessons, and a 100+ term Encyclopedia in one beautiful interface.</p>
+                    </div>
+                </div>
+                <p class="text-center mt-8 italic" style="color:#475569">"Your financial freedom begins with a single tracked rupee."</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── FINAL CTA ── -->
+    <section style="border-top:1px solid rgba(255,255,255,0.05)" class="py-20 px-6 text-center">
+        <div class="max-w-xl mx-auto">
+            <h2 class="font-display font-black tracking-tighter mb-4" style="font-size:clamp(1.8rem,4vw,2.6rem)">
+                Ready to take control<br/>of your finances?
+            </h2>
+            <p class="mb-8 leading-relaxed" style="color:#94a3b8">Join students who stopped wondering where their money went — and started making it work for them.</p>
+            <button onclick="enterApp()" class="glow-btn px-12 py-4 rounded-2xl font-display font-black text-lg text-white transition shadow-2xl shadow-indigo-600/30 inline-flex items-center gap-3">
+                🚀 Open EduSpend Pro
+            </button>
+            <p class="text-xs mt-4" style="color:#334155">No account needed · Opens instantly · Runs in your browser</p>
+        </div>
+    </section>
+
+    <!-- ── FOOTER ── -->
+    <footer style="border-top:1px solid rgba(255,255,255,0.05);background:rgba(0,0,0,0.3)" class="py-6 px-6">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+            <span class="font-display font-black text-sm" style="color:#475569">EDUSPEND PRO</span>
+            <p class="text-xs" style="color:#334155">Built for students · Financial guidance · Not financial advice</p>
+            <button onclick="enterApp()" class="text-xs transition" style="color:#6366f1">Open App →</button>
+        </div>
+    </footer>
+</div><!-- end #homeView -->
+
+
+<!-- ══════════════════════════════════════════════════════
+     APP LAYOUT  (Sidebar + Main)
+══════════════════════════════════════════════════════ -->
+<aside class="w-64 p-6 border-r border-white/10 sticky top-0 h-screen bg-black/20 backdrop-blur-md flex flex-col" id="appSidebar">
+    <div class="flex items-center gap-3 mb-8">
+        <div class="bg-indigo-600 p-2 rounded-xl shadow-lg shadow-indigo-600/40">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+        </div>
+        <h1 class="font-display text-xl font-bold text-indigo-400">EDUSPEND</h1>
+    </div>
+    <nav class="flex-1 space-y-0.5">
+        <div onclick="showHomePage()" id="link-home" class="sidebar-link">🏠 Home</div>
+        <div onclick="showPage('dashboard')" id="link-dashboard" class="sidebar-link active-link">📊 Dashboard</div>
+        <div onclick="showPage('analytics')" id="link-analytics" class="sidebar-link">📈 Analytics</div>
+        <div onclick="showPage('ledger')" id="link-ledger" class="sidebar-link">📋 Ledger</div>
+        <div onclick="showPage('profile')" id="link-profile" class="sidebar-link">👤 Profile</div>
+        <div onclick="showPage('calculator')" id="link-calculator" class="sidebar-link">🧮 Calculators</div>
+        <div onclick="showPage('lessons')" id="link-lessons" class="sidebar-link">🎓 Lessons</div>
+        <div onclick="showPage('faq')" id="link-faq" class="sidebar-link">❓ F&amp;Q</div>
+        <div onclick="showPage('about')" id="link-about" class="sidebar-link">ℹ️ About Us</div>
+        <div onclick="showPage('settings')" id="link-settings" class="sidebar-link">⚙️ Settings</div>
+    </nav>
+</aside>
+
+<main class="flex-1 p-8 overflow-y-auto">
+
+    <!-- ── DASHBOARD ── -->
+    <section id="dashboard" class="page active">
+        <h1 class="text-3xl font-bold mb-6">Welcome, <span id="userNameDisplay" class="text-indigo-400"></span></h1>
+       
+        <div class="glass mb-8">
+            <p class="text-sm opacity-70">Financial Health Score</p>
+            <h2 class="text-3xl font-bold" id="scoreDisplay">0 / 100</h2>
+            <div class="progress-bar"><div id="scoreBar" class="progress-fill bg-indigo-500" style="width:0%"></div></div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-6 mb-8">
+            <div class="glass border-l-4 border-emerald-500">
+                <p class="text-sm opacity-70">Total Income</p>
+                <h2 id="incomeDisplay" class="text-2xl text-emerald-400 font-bold">₹0</h2>
+            </div>
+            <div class="glass border-l-4 border-red-500">
+                <p class="text-sm opacity-70">Total Expense</p>
+                <h2 id="expenseDisplay" class="text-2xl text-red-400 font-bold">₹0</h2>
+            </div>
+            <div class="glass border-l-4 border-indigo-500">
+                <p class="text-sm opacity-70">Net Balance</p>
+                <h2 id="balanceDisplay" class="text-2xl font-bold">₹0</h2>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-8">
+            <div class="glass">
+                <h3 class="font-bold mb-4">Quick Entry</h3>
+                <input id="txDesc" placeholder="Description (e.g. Food, Rent)" class="w-full p-3 mb-3 bg-slate-900 rounded outline-none">
+                <input id="txAmount" type="number" placeholder="Amount (₹)" class="w-full p-3 mb-3 bg-slate-900 rounded outline-none">
+                <select id="txType" class="w-full p-3 mb-4 bg-slate-900 rounded outline-none">
+                    <option value="income">Income (+)</option>
+                    <option value="expense" selected>Expense (-)</option>
+                </select>
+                <button onclick="addTransaction()" class="glow-btn w-full py-3 rounded font-bold hover:bg-indigo-400 transition text-white">Save Transaction</button>
+            </div>
+           
+            <div class="glass">
+                <h3 class="font-bold mb-4">Financial Diary</h3>
+                <div class="flex gap-2 mb-4">
+                    <input id="thoughtInput" placeholder="Note down a tip or goal..." class="flex-1 p-3 bg-slate-900 rounded outline-none">
+                    <button onclick="addThought()" class="bg-indigo-600 px-4 rounded font-bold hover:bg-indigo-500 transition">Add</button>
+                </div>
+                <div id="thoughtHistory" class="space-y-2 max-h-[160px] overflow-y-auto"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── ANALYTICS ── -->
+    <section id="analytics" class="page">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center glass mb-8">
+            <div>
+                <h1 class="text-2xl font-bold">Financial Overview</h1>
+                <p class="opacity-60">Tracking your spending trends</p>
+            </div>
+            <div class="mt-4 md:mt-0 text-right">
+                <p class="text-sm opacity-50 uppercase tracking-wider font-semibold">Live Wallet Balance</p>
+                <div id="liveBalance" class="text-4xl font-black text-indigo-400">₹0</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-1 glass">
+                <h2 class="text-lg font-bold mb-6">Spending Breakdown</h2>
+                <div class="relative h-64">
+                    <canvas id="spendingChart"></canvas>
+                </div>
+                <div class="mt-6 space-y-2 text-sm opacity-80">
+                    <p>• Highest Category: <span class="font-bold text-indigo-300" id="topExpenseCategory">N/A</span></p>
+                    <p>• Budgeting Status: <span class="text-emerald-400">Active Tracking</span></p>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 glass">
+                <div class="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
+                    <h2 class="text-lg font-bold">Balance History</h2>
+                    <div class="bg-black/30 p-1 rounded-xl flex space-x-1">
+                        <button onclick="updateAnalyticsView('daily', this)" class="analytics-filter-btn time-btn filter-btn-active px-4 py-1.5 text-xs uppercase tracking-wide rounded-lg transition-all">Daily</button>
+                        <button onclick="updateAnalyticsView('history', this)" class="analytics-filter-btn time-btn px-4 py-1.5 text-xs uppercase tracking-wide rounded-lg transition-all opacity-50 hover:opacity-100">Full History</button>
+                    </div>
+                </div>
+                <div class="h-80 w-full">
+                    <canvas id="analyticsLineChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── LEDGER ── -->
+    <section id="ledger" class="page">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-bold">Transaction Ledger</h1>
+            <div class="flex gap-2">
+                <button onclick="exportCSV()" class="bg-white/10 px-4 py-2 rounded hover:bg-white/20 transition">CSV</button>
+                <button onclick="exportPDF()" class="bg-indigo-500 px-4 py-2 rounded hover:bg-indigo-400 transition">PDF</button>
+            </div>
+        </div>
+        <div class="glass p-0 overflow-hidden">
+            <table class="w-full text-left">
+                <thead class="bg-white/5 uppercase text-xs">
+                    <tr>
+                        <th class="p-4">Date</th>
+                        <th class="p-4">Description</th>
+                        <th class="p-4">Type</th>
+                        <th class="p-4 text-right">Amount</th>
+                        <th class="p-4 text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="ledgerBody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ── CALCULATORS ── -->
+    <section id="calculator" class="page">
+        <h1 class="text-3xl font-bold mb-6">Financial Calculators</h1>
+        <div class="grid md:grid-cols-2 gap-8">
+            <div class="glass">
+                <h2 class="font-bold text-xl mb-4 text-cyan-400">SIP Calculator</h2>
+                <input id="sipAmount" type="number" class="w-full p-3 mb-3 bg-slate-900 rounded outline-none" placeholder="Monthly Investment (₹)">
+                <input id="sipReturn" type="number" class="w-full p-3 mb-3 bg-slate-900 rounded outline-none" placeholder="Expected Returns (%)">
+                <input id="sipTime" type="number" class="w-full p-3 mb-4 bg-slate-900 rounded outline-none" placeholder="Years">
+                <button onclick="calculateSIP()" class="w-full bg-cyan-500 py-3 rounded font-bold text-black hover:bg-cyan-400 transition">Calculate Wealth</button>
+                <div id="sipResult" class="mt-4 text-center font-bold"></div>
+                <div class="mt-4 flex justify-center" style="height: 200px;">
+                    <canvas id="sipChart"></canvas>
+                </div>
+            </div>
+
+            <div class="glass">
+                <h2 class="font-bold text-xl mb-4 text-emerald-400">EMI Calculator</h2>
+                <input id="loanAmount" type="number" class="w-full p-3 mb-3 bg-slate-900 rounded outline-none" placeholder="Loan Amount (₹)">
+                <input id="loanRate" type="number" class="w-full p-3 mb-3 bg-slate-900 rounded outline-none" placeholder="Interest Rate (%)">
+                <input id="loanTenure" type="number" class="w-full p-3 mb-4 bg-slate-900 rounded outline-none" placeholder="Tenure (Years)">
+                <button onclick="calculateEMI()" class="w-full bg-emerald-500 py-3 rounded font-bold text-black hover:bg-emerald-400 transition">Calculate EMI</button>
+                <div id="emiResult" class="mt-4 text-center font-bold"></div>
+            </div>
+
+            <div class="glass md:col-span-2">
+                <h2 class="font-bold text-xl mb-4 text-indigo-400">Compound Interest Calculator</h2>
+                <div class="grid md:grid-cols-3 gap-4">
+                    <input id="ciPrincipal" type="number" class="w-full p-3 bg-slate-900 rounded outline-none" placeholder="Principal Amount (₹)">
+                    <input id="ciRate" type="number" class="w-full p-3 bg-slate-900 rounded outline-none" placeholder="Interest Rate (%)">
+                    <input id="ciTime" type="number" class="w-full p-3 bg-slate-900 rounded outline-none" placeholder="Time (Years)">
+                </div>
+                <button onclick="calculateCI()" class="w-full bg-indigo-500 py-3 mt-4 rounded font-bold hover:bg-indigo-400 transition">Calculate Compound Interest</button>
+                <div id="ciResult" class="mt-4 text-center font-bold"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── LESSONS ── -->
+    <section id="lessons" class="page">
+        <h1 class="text-3xl font-bold mb-6">Finance Lessons</h1>
+        <div id="lessonContainer"></div>
+    </section>
+
+    <!-- ── FAQ ── -->
+    <section id="faq" class="page">
+        <h1 class="text-3xl font-bold mb-4">Finance Encyclopedia</h1>
+        <input id="faqSearch" type="text" placeholder="Search 100+ questions..." class="w-full p-4 mb-6 bg-slate-900 rounded-xl outline-none border border-white/10 focus:border-indigo-500">
+        <div id="faqContainer"></div>
+    </section>
+
+    <!-- ── ABOUT ── -->
+    <section id="about" class="page">
+        <h1 class="text-3xl font-bold mb-6">About EduSpend Pro</h1>
+        <div class="glass space-y-4 text-lg leading-relaxed">
+            <p>Welcome to <span class="text-indigo-400 font-bold">EduSpend Pro</span>, your ultimate financial companion designed to bridge the gap between education and money management.</p>
+            <p>Our mission is to empower students and young professionals with the tools they need to track expenses, understand complex financial concepts, and plan for a wealthy future using our built-in calculators and curated video lessons.</p>
+            <div class="grid md:grid-cols-2 gap-6 mt-8">
+                <div class="p-4 bg-white/5 rounded-xl border border-white/10">
+                    <h3 class="text-indigo-400 font-bold mb-2">Our Vision</h3>
+                    <p class="text-sm opacity-80">To create a financially literate generation that manages debt effectively and grows wealth through informed investing.</p>
+                </div>
+                <div class="p-4 bg-white/5 rounded-xl border border-white/10">
+                    <h3 class="text-indigo-400 font-bold mb-2">The Platform</h3>
+                    <p class="text-sm opacity-80">EduSpend combines a modern Ledger, high-fidelity Calculators, and an Encyclopedia of 100+ financial terms in one beautiful interface.</p>
+                </div>
+            </div>
+            <p class="pt-6 text-center italic opacity-60">"Your financial freedom begins with a single tracked rupee."</p>
+        </div>
+    </section>
+
+    <!-- ── PROFILE ── -->
+    <section id="profile" class="page">
+        <h1 class="text-3xl font-bold mb-6">Profile Settings</h1>
+        <div class="glass max-w-3xl mx-auto">
+            <div class="flex items-center gap-6 mb-8 border-b border-white/10 pb-6">
+                <img id="profilePreview" src="https://via.placeholder.com/100" class="w-28 h-28 rounded-full object-cover border-4 border-indigo-500 shadow-xl">
+                <div>
+                    <label class="bg-indigo-500 px-6 py-2 rounded-lg cursor-pointer font-bold hover:bg-indigo-400 transition shadow-lg">
+                        Change Photo
+                        <input type="file" id="profileImage" hidden>
+                    </label>
+                    <p class="text-xs opacity-50 mt-3 italic">Preferred size: 1:1 ratio, max 2MB</p>
+                </div>
+            </div>
+           
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-xs uppercase font-bold text-indigo-400 mb-2">Full Name</label>
+                    <input id="profileName" class="w-full p-3 bg-slate-900 rounded-lg outline-none" placeholder="Your Name">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase font-bold text-indigo-400 mb-2">Email Address</label>
+                    <input id="profileEmail" type="email" class="w-full p-3 bg-slate-900 rounded-lg outline-none" placeholder="example@mail.com">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase font-bold text-indigo-400 mb-2">College / Institution</label>
+                    <input id="profileCollege" class="w-full p-3 bg-slate-900 rounded-lg outline-none" placeholder="University Name">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase font-bold text-indigo-400 mb-2">Date of Birth</label>
+                    <input id="profileDob" type="date" class="w-full p-3 bg-slate-900 rounded-lg outline-none text-white">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs uppercase font-bold text-indigo-400 mb-2">Short Bio / Financial Goal</label>
+                    <textarea id="profileBio" rows="4" class="w-full p-3 bg-slate-900 rounded-lg outline-none" placeholder="Tell us about your financial aspirations..."></textarea>
+                </div>
+            </div>
+           
+            <button onclick="saveProfile()" class="w-full bg-indigo-500 py-4 mt-8 rounded-xl font-bold shadow-xl hover:bg-indigo-400 transition transform hover:scale-[1.01]">Update Complete Profile</button>
+        </div>
+    </section>
+
+    <!-- ── SETTINGS ── -->
+    <section id="settings" class="page">
+        <h1 class="text-3xl font-bold mb-6">Settings</h1>
+        <div class="glass mb-6">
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" onclick="toggleTheme()" class="w-5 h-5"> <span>Dark Mode UI</span></label>
+        </div>
+       
+        <div class="glass mb-6">
+            <h2 class="font-bold mb-3 text-indigo-400">Feedback</h2>
+            <textarea id="feedbackText" rows="3" class="w-full p-3 mb-3 bg-slate-900 rounded outline-none" placeholder="Write your feedback here..."></textarea>
+            <div class="flex gap-2 mb-4" id="starGroup">
+                <span class="star" onclick="setRating(1)">★</span>
+                <span class="star" onclick="setRating(2)">★</span>
+                <span class="star" onclick="setRating(3)">★</span>
+                <span class="star" onclick="setRating(4)">★</span>
+                <span class="star" onclick="setRating(5)">★</span>
+            </div>
+            <button onclick="submitFeedback()" class="w-full bg-indigo-500 py-3 rounded font-bold hover:bg-indigo-400 transition">Submit Feedback</button>
+        </div>
+
+        <div class="glass">
+            <button onclick="logout()" class="w-full bg-red-600/80 py-3 rounded font-bold hover:bg-red-600 transition">Logout &amp; Clear Data</button>
+        </div>
+    </section>
+
+</main>
+<!-- end app layout -->
+
+<script>
+/* ══════════════════════════════════════════
+   CORE DATA
+══════════════════════════════════════════ */
+let state = JSON.parse(localStorage.getItem("eduspend_v9")) || { user: "", transactions: [], thoughts: [] };
+let currentRating = 0;
+
+let mainLineChart = null;
+let mainPieChart  = null;
+let sipChart      = null;
+
+/* ── MOUSE PARALLAX ON LOGIN BG ── */
+document.addEventListener("mousemove", (e) => {
+    let x = (window.innerWidth/2  - e.clientX) / 50;
+    let y = (window.innerHeight/2 - e.clientY) / 50;
+    const bg = document.getElementById("loginBg");
+    if (bg) bg.style.transform = `scale(1.1) translate(${x}px, ${y}px)`;
+});
+
+/* ══════════════════════════════════════════
+   AUTH
+══════════════════════════════════════════ */
+function login() {
+    const name = document.getElementById("username").value.trim();
+    if (!name) return;
+    state.user = name;
+    save();
+    document.getElementById("loginOverlay").style.display = "none";
+    init();
+}
+
+/* Guest mode: skip login, go straight to home page */
+function guestEnter() {
+    state.user = "Guest";
+    document.getElementById("loginOverlay").style.display = "none";
+    showHomePage();
+    init();
+}
+
+function init() {
+    document.getElementById("userNameDisplay").innerText = state.user;
+    refresh();
+    renderThoughts();
+    loadProfile();
+    loadFAQ();
+    initAnalyticsCharts();
+}
+
+function save() { localStorage.setItem("eduspend_v9", JSON.stringify(state)); }
+
+/* ══════════════════════════════════════════
+   HOME PAGE NAVIGATION
+══════════════════════════════════════════ */
+
+/* Show the landing home page (overlay on top of app) */
+function showHomePage() {
+    document.getElementById("homeView").classList.add("active");
+    // Remove active from all sidebar links
+    document.querySelectorAll(".sidebar-link").forEach(l => l.classList.remove("active-link"));
+    document.getElementById("link-home").classList.add("active-link");
+}
+
+/* Hide home page, go into the app (default to dashboard) */
+function enterApp() {
+    document.getElementById("homeView").classList.remove("active");
+    showPage('dashboard');
+}
+
+/* Smooth scroll within home page */
+function smoothScroll(id) {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ══════════════════════════════════════════
+   APP NAVIGATION
+══════════════════════════════════════════ */
+function showPage(id) {
+    // Hide home overlay if visible
+    document.getElementById("homeView").classList.remove("active");
+
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".sidebar-link").forEach(l => l.classList.remove("active-link"));
+    document.getElementById(id).classList.add("active");
+    const link = document.getElementById("link-" + id);
+    if (link) link.classList.add("active-link");
+
+    if (id === 'analytics') refreshAnalytics();
+}
+
+/* ══════════════════════════════════════════
+   ANALYTICS
+══════════════════════════════════════════ */
+function initAnalyticsCharts() {
+    const ctxPie  = document.getElementById('spendingChart').getContext('2d');
+    const ctxLine = document.getElementById('analyticsLineChart').getContext('2d');
+
+    mainPieChart = new Chart(ctxPie, {
+        type: 'doughnut',
+        data: {
+            labels: [],
+            datasets: [{ data: [], backgroundColor: ['#ef4444','#3b82f6','#10b981','#f59e0b','#8b5cf6','#6b7280','#ec4899'], borderWidth: 0, hoverOffset: 15 }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: 'white', usePointStyle: true } } }
+        }
+    });
+
+    mainLineChart = new Chart(ctxLine, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{ label: 'Net Balance', data: [], borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.1)', fill: true, tension: 0.4, borderWidth: 3, pointRadius: 4, pointBackgroundColor: '#fff' }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: 'white', callback: v => '₹' + v } },
+                x: { grid: { display: false }, ticks: { color: 'white' } }
+            }
+        }
+    });
+}
+
+function refreshAnalytics() {
+    if (!mainPieChart || !mainLineChart) return;
+
+    let inc = 0, exp = 0;
+    state.transactions.forEach(t => t.type === 'income' ? inc += t.amt : exp += t.amt);
+    document.getElementById('liveBalance').innerText = "₹" + (inc - exp).toLocaleString();
+
+    const categories = {};
+    state.transactions.filter(t => t.type === 'expense').forEach(t => {
+        const cat = t.desc.split(' ')[0] || "Other";
+        categories[cat] = (categories[cat] || 0) + t.amt;
+    });
+
+    const pieLabels = Object.keys(categories);
+    const pieValues = Object.values(categories);
+    mainPieChart.data.labels = pieLabels;
+    mainPieChart.data.datasets[0].data = pieValues;
+    mainPieChart.update();
+
+    if (pieLabels.length > 0) {
+        document.getElementById('topExpenseCategory').innerText = pieLabels[pieValues.indexOf(Math.max(...pieValues))];
+    }
+
+    const history = [...state.transactions].reverse();
+    let running = 0;
+    const labels = [], points = [];
+    history.forEach(t => {
+        running += (t.type === 'income' ? t.amt : -t.amt);
+        labels.push(t.date);
+        points.push(running);
+    });
+
+    mainLineChart.data.labels = labels;
+    mainLineChart.data.datasets[0].data = points;
+    mainLineChart.update();
+}
+
+function updateAnalyticsView(mode, btn) {
+    document.querySelectorAll('.analytics-filter-btn').forEach(b => {
+        b.classList.remove('filter-btn-active');
+        b.classList.add('opacity-50');
+    });
+    btn.classList.add('filter-btn-active');
+    btn.classList.remove('opacity-50');
+    refreshAnalytics();
+}
+
+/* ══════════════════════════════════════════
+   CALCULATORS
+══════════════════════════════════════════ */
+function calculateSIP() {
+    const P = parseFloat(document.getElementById("sipAmount").value) || 0;
+    const annualRate = parseFloat(document.getElementById("sipReturn").value) || 0;
+    const r = annualRate / 100 / 12;
+    const years = parseFloat(document.getElementById("sipTime").value) || 0;
+    const n = years * 12;
+    if (P<=0||annualRate<=0||years<=0) { alert("Please enter valid positive numbers"); return; }
+    const fv = P * ((Math.pow(1+r,n)-1)/r) * (1+r);
+    const invested = P * n;
+    const gains = fv - invested;
+    document.getElementById("sipResult").innerHTML = `
+        <p class="text-cyan-400">Total Invested: ₹${Math.round(invested).toLocaleString()}</p>
+        <p class="text-white">Wealth Gained: ₹${Math.round(gains).toLocaleString()}</p>
+        <p class="text-indigo-400 text-xl">Maturity Value: ₹${Math.round(fv).toLocaleString()}</p>`;
+    const ctx = document.getElementById('sipChart').getContext('2d');
+    if (sipChart) sipChart.destroy();
+    sipChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels: ['Invested','Returns'], datasets: [{ data: [invested,gains], backgroundColor: ['#6366f1','#22d3ee'], borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: 'white' } } } }
+    });
+}
+
+function calculateEMI() {
+    const P = parseFloat(document.getElementById("loanAmount").value) || 0;
+    const r = (parseFloat(document.getElementById("loanRate").value)||0)/12/100;
+    const n = (parseFloat(document.getElementById("loanTenure").value)||0)*12;
+    if (P<=0||r<=0||n<=0) { alert("Invalid values"); return; }
+    const emi = (P*r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1);
+    const totalPay = emi*n;
+    document.getElementById("emiResult").innerHTML = `
+        <p class="text-emerald-400 text-xl">Monthly EMI: ₹${Math.round(emi).toLocaleString()}</p>
+        <p class="text-white">Total Interest: ₹${Math.round(totalPay-P).toLocaleString()}</p>`;
+}
+
+function calculateCI() {
+    const P = parseFloat(document.getElementById("ciPrincipal").value)||0;
+    const r = (parseFloat(document.getElementById("ciRate").value)||0)/100;
+    const t = parseFloat(document.getElementById("ciTime").value)||0;
+    if (P<=0||r<=0||t<=0) return;
+    const amount = P*Math.pow((1+r),t);
+    document.getElementById("ciResult").innerHTML = `<p class="text-indigo-400 text-xl">Total Amount: ₹${Math.round(amount).toLocaleString()}</p>`;
+}
+
+/* ══════════════════════════════════════════
+   TRANSACTIONS
+══════════════════════════════════════════ */
+function addTransaction() {
+    const desc = document.getElementById("txDesc").value;
+    const amt  = parseFloat(document.getElementById("txAmount").value);
+    const type = document.getElementById("txType").value;
+    if (!desc || isNaN(amt)) return;
+    state.transactions.unshift({ id: Date.now(), date: new Date().toLocaleDateString(), desc, amt, type });
+    document.getElementById("txDesc").value   = "";
+    document.getElementById("txAmount").value = "";
+    refresh();
+    refreshAnalytics();
+}
+
+function refresh() {
+    let inc = 0, exp = 0;
+    state.transactions.forEach(t => t.type === 'income' ? inc += t.amt : exp += t.amt);
+    let bal = inc - exp;
+    document.getElementById("incomeDisplay").innerText  = "₹" + inc.toLocaleString();
+    document.getElementById("expenseDisplay").innerText = "₹" + exp.toLocaleString();
+    document.getElementById("balanceDisplay").innerText = "₹" + bal.toLocaleString();
+    let score = inc > 0 ? (bal/inc)*100 : 0;
+    score = Math.max(0, Math.min(100, score + (state.transactions.length * 2)));
+    document.getElementById("scoreDisplay").innerText    = Math.round(score) + " / 100";
+    document.getElementById("scoreBar").style.width      = score + "%";
+    renderLedger();
+    save();
+}
+
+function renderLedger() {
+    document.getElementById("ledgerBody").innerHTML = state.transactions.map(t => `
+    <tr class="border-b border-white/5 hover:bg-white/5 transition">
+        <td class="p-4 opacity-60 text-xs">${t.date}</td>
+        <td class="p-4 font-semibold">${t.desc}</td>
+        <td class="p-4 uppercase text-[10px] font-bold opacity-70">${t.type}</td>
+        <td class="p-4 text-right font-bold ${t.type==='income'?'text-emerald-400':'text-red-400'}">₹${t.amt.toLocaleString()}</td>
+        <td class="p-4 text-center"><button class="hover:text-red-500" onclick="deleteTx(${t.id})">✕</button></td>
+    </tr>`).join("");
+}
+
+function deleteTx(id) {
+    state.transactions = state.transactions.filter(t => t.id !== id);
+    refresh();
+    refreshAnalytics();
+}
+
+/* ══════════════════════════════════════════
+   THOUGHTS / DIARY
+══════════════════════════════════════════ */
+function addThought() {
+    const text = document.getElementById("thoughtInput").value;
+    if (!text) return;
+    state.thoughts.unshift({ id: Date.now(), text, date: new Date().toLocaleDateString() });
+    document.getElementById("thoughtInput").value = "";
+    renderThoughts();
+    save();
+}
+function renderThoughts() {
+    document.getElementById("thoughtHistory").innerHTML = state.thoughts.map(t => `
+    <div class="bg-white/5 p-3 rounded-lg text-sm flex justify-between border border-white/5">
+        <span><strong class="text-indigo-400 text-[10px]">${t.date}</strong><br>${t.text}</span>
+        <button onclick="deleteThought(${t.id})" class="text-slate-600">✕</button>
+    </div>`).join("");
+}
+function deleteThought(id) { state.thoughts = state.thoughts.filter(t => t.id !== id); renderThoughts(); save(); }
+
+/* ══════════════════════════════════════════
+   PROFILE
+══════════════════════════════════════════ */
+function saveProfile() {
+    const d = {
+        name:    document.getElementById("profileName").value,
+        email:   document.getElementById("profileEmail").value,
+        college: document.getElementById("profileCollege").value,
+        dob:     document.getElementById("profileDob").value,
+        bio:     document.getElementById("profileBio").value
+    };
+    localStorage.setItem("prof_v9", JSON.stringify(d));
+    state.user = d.name;
+    document.getElementById("userNameDisplay").innerText = state.user;
+    save();
+    alert("Profile Successfully Updated!");
+}
+function loadProfile() {
+    const d = JSON.parse(localStorage.getItem("prof_v9"));
+    if (d) {
+        document.getElementById("profileName").value    = d.name    || "";
+        document.getElementById("profileEmail").value   = d.email   || "";
+        document.getElementById("profileCollege").value = d.college || "";
+        document.getElementById("profileDob").value     = d.dob     || "";
+        document.getElementById("profileBio").value     = d.bio     || "";
+    }
+    const p = localStorage.getItem("prof_img_v9");
+    if (p) document.getElementById("profilePreview").src = p;
+}
+document.getElementById("profileImage").onchange = function() {
+    const r = new FileReader();
+    r.onload = e => {
+        document.getElementById("profilePreview").src = e.target.result;
+        localStorage.setItem("prof_img_v9", e.target.result);
+    };
+    r.readAsDataURL(this.files[0]);
+};
+
+/* ══════════════════════════════════════════
+   FAQ
+══════════════════════════════════════════ */
+const faqData = [
+    {q:"What is SIP?",a:"A Systematic Investment Plan allows you to invest a fixed amount regularly in mutual funds, benefiting from compounding over time."},
+    {q:"What is a Mutual Fund?",a:"A mutual fund pools money from investors and invests in diversified assets like stocks, bonds, and money market instruments."},
+    {q:"What is a Bond?",a:"A bond is a fixed-income instrument where you lend money to a company or government and earn interest."},
+    {q:"What is Inflation?",a:"Inflation is the rate at which the level of prices rises, decreasing purchasing power."},
+    {q:"What is Compound Interest?",a:"Interest calculated on the principal and also on the accumulated interest of previous periods."},
+    {q:"What is Net Worth?",a:"Net Worth = Assets − Liabilities. It shows your overall financial health."},
+    {q:"How to start investing in your 20s?",a:"Start with SIPs in mutual funds, focus on long-term growth, and diversify across asset classes."},
+    {q:"Difference between Equity and Debt?",a:"Equity represents ownership in a company; Debt is lending money to earn fixed interest."},
+    {q:"Emergency fund importance?",a:"Maintain 3-6 months of living expenses for unforeseen events."},
+    {q:"What are ETFs?",a:"Exchange Traded Funds are funds traded on stock exchanges."},
+    {q:"What is a Stock?",a:"Represents ownership in a company giving you rights to dividends."},
+    {q:"What is Diversification?",a:"Spreading investments across various asset classes to reduce risk."},
+    {q:"What is Liquidity?",a:"How quickly an asset can be converted into cash without losing value."},
+    {q:"What is Risk Tolerance?",a:"The variability in returns you are willing to withstand."},
+    {q:"What is Asset Allocation?",a:"Allocating across stocks, bonds, and cash based on goals."},
+    {q:"What is a Mutual Fund NAV?",a:"Net Asset Value is the per-unit value of a mutual fund."},
+    {q:"What is P/E Ratio?",a:"Ratio of share price to earnings per share."},
+    {q:"What is Market Capitalization?",a:"Total number of shares × Price per share."},
+    {q:"Difference between Growth and Value Investing?",a:"Growth focuses on capital appreciation; Value seeks undervalued stocks."},
+    {q:"What are Dividends?",a:"Profit distributions paid to shareholders by a company."},
+    {q:"What is Inflation Risk?",a:"The risk that inflation will erode purchasing power."},
+    {q:"What is Interest Rate Risk?",a:"Risk that rate changes will affect bond prices."},
+    {q:"What is Market Risk?",a:"Risk of losses due to movements in the overall market."},
+    {q:"What is Credit Risk?",a:"The risk that a borrower will default."},
+    {q:"What is a Financial Goal?",a:"A target for saving or investing for future needs."},
+    {q:"What is Retirement Planning?",a:"Planning to accumulate enough funds for life after work."},
+    {q:"What is Tax Planning?",a:"Organizing finances to minimize tax liability legally."},
+    {q:"What is PPF?",a:"Public Provident Fund - government-backed long-term savings."},
+    {q:"What is ELSS?",a:"Equity Linked Saving Scheme - tax-saving mutual fund."},
+    {q:"What is NPS?",a:"National Pension System - government retirement scheme."},
+    {q:"What is Fixed Deposit?",a:"Bank deposit for a fixed tenure earning fixed interest."},
+    {q:"What is Recurring Deposit?",a:"Investing a fixed amount every month for a set period."},
+    {q:"What is Inflation-Adjusted Return?",a:"Return after accounting for inflation."},
+    {q:"What is a Portfolio?",a:"A collection of all your investments."},
+    {q:"What is a Debt Fund?",a:"Mutual fund that invests in fixed-income securities."},
+    {q:"What is an Equity Fund?",a:"Mutual fund that invests primarily in stocks."},
+    {q:"What is Asset Management?",a:"Managing investments professionally to achieve goals."},
+    {q:"What is Financial Literacy?",a:"Understanding financial concepts effectively."},
+    {q:"What is a Budget?",a:"A plan detailing expected income and expenses."},
+    {q:"What is Cash Flow?",a:"The movement of money in and out of your accounts."},
+    {q:"What is Debt-to-Income Ratio?",a:"Measures how much income goes towards debt."},
+    {q:"What is Inflation-Indexed Bond?",a:"Bond whose principal/interest adjust with inflation."},
+    {q:"What is Liquidity Ratio?",a:"Measures ability to pay short-term obligations."},
+    {q:"What is a Financial Advisor?",a:"Professional giving advice on money/tax."},
+    {q:"What is Risk Management?",a:"Identifying and mitigating financial risks."},
+    {q:"What is Personal Finance?",a:"Managing your money, budgeting, and planning."},
+    {q:"What is Inflation Hedging?",a:"Investments designed to protect against inflation."},
+    {q:"What is a Credit Score?",a:"Representation of your creditworthiness."},
+    {q:"What is Loan EMI?",a:"Fixed monthly payment to repay a loan."},
+    {q:"What is Diversified Portfolio?",a:"Portfolio spread across different assets."},
+    {q:"What is Systematic Withdrawal Plan (SWP)?",a:"Method to withdraw a fixed amount regularly."},
+    {q:"What is Capital Gain?",a:"Profit earned from selling an asset."},
+    {q:"What is Short-term Investment?",a:"Investment held for less than 1 year."},
+    {q:"What is Long-term Investment?",a:"Investment held for several years."},
+    {q:"What is Inflation-Protected Security?",a:"Security that adjusts principal with inflation."},
+    {q:"What is Retirement Corpus?",a:"Total amount needed at retirement."},
+    {q:"What is Life Insurance?",a:"Protection for beneficiaries upon death."},
+    {q:"What is Health Insurance?",a:"Covers medical expenses for illness."},
+    {q:"What is an Annuity?",a:"Product that pays fixed income regularly."},
+    {q:"What is Capital Preservation?",a:"Strategy aiming to protect original capital."},
+    {q:"What is Growth Investing?",a:"Investing in fast-growing companies."},
+    {q:"What is Value Investing?",a:"Investing in undervalued companies."},
+    {q:"What is Dividend Yield?",a:"Annual dividend divided by share price."},
+    {q:"What is Market Volatility?",a:"Variation in market prices over time."},
+    {q:"What is Inflation Rate?",a:"Percentage increase in prices over time."},
+    {q:"What is Financial Independence?",a:"Having enough assets to cover expenses without work."},
+    {q:"What is Liquidity Preference?",a:"Preference for keeping assets in cash."},
+    {q:"What is Retirement Planning Horizon?",a:"Time until retirement used to plan."},
+    {q:"What is Goal-based Investing?",a:"Investing for specific objectives."},
+    {q:"What is Tax Deduction?",a:"Reduction in taxable income."},
+    {q:"What is Tax Credit?",a:"Direct reduction in tax liability."},
+    {q:"What is Corporate Bond?",a:"Bond issued by a company to raise funds."},
+    {q:"What is Government Bond?",a:"Security issued by government for expenditure."},
+    {q:"What is Rebalancing?",a:"Adjusting asset allocation in portfolio."},
+    {q:"What is Mutual Fund Expense Ratio?",a:"Percentage used for management costs."},
+    {q:"What is Systematic Investment Plan (SIP)?",a:"Fixed regular mutual fund investing."},
+    {q:"What is Portfolio Review?",a:"Regularly adjusting investments."},
+    {q:"What is Wealth Management?",a:"Comprehensive management of assets."},
+    {q:"What is Debt-to-Equity Ratio?",a:"Measures financial leverage."},
+    {q:"What is Financial Planning?",a:"Managing money to achieve goals."},
+    {q:"What is Short Selling?",a:"Selling borrowed securities hoping for price drop."},
+    {q:"What is Margin Trading?",a:"Trading using borrowed funds from broker."},
+    {q:"What is Inflation Index?",a:"Measuring changes in price levels."},
+    {q:"What is Retirement Fund?",a:"Savings intended for income in retirement."},
+    {q:"What is Equity Risk?",a:"Possibility that stocks lose value."},
+    {q:"What is Inflation-adjusted Pension?",a:"Pension that increases with inflation."},
+    {q:"What is Liquidity Risk?",a:"Risk of not being able to sell quickly."},
+    {q:"What is Financial Statement?",a:"Records outlining financial performance."},
+    {q:"What is Stock Market?",a:"Marketplace for buying/selling securities."},
+    {q:"What is Bull Market?",a:"Condition where prices are rising."},
+    {q:"What is Bear Market?",a:"Condition where prices are falling."},
+    {q:"What is Real Estate Investment?",a:"Investing in property for income."},
+    {q:"What is Gold Investment?",a:"Buying gold to protect wealth."},
+    {q:"What is Day Trading?",a:"Buying/selling within the same day."},
+    {q:"What is Dividend Reinvestment Plan (DRIP)?",a:"Automatically reinvesting cash dividends."},
+    {q:"What is Capital Asset Pricing Model (CAPM)?",a:"Model to determine required rate of return."},
+    {q:"What is Modern Portfolio Theory (MPT)?",a:"Theory on optimizing expected return/risk."},
+    {q:"What is an Index Fund?",a:"Fund tracking a market index."}
+];
+
+function loadFAQ(filter="") {
+    const container = document.getElementById("faqContainer");
+    container.innerHTML = "";
+    const filtered = faqData.filter(f => f.q.toLowerCase().includes(filter.toLowerCase()));
+    filtered.forEach((f, idx) => {
+        const item = document.createElement("div");
+        item.className = "glass mb-3 !p-0 overflow-hidden border border-white/5";
+        item.innerHTML = `
+            <div onclick="toggleFAQ(${idx})" class="p-4 font-bold cursor-pointer hover:bg-white/5 transition flex justify-between items-center">
+                <span>${f.q}</span>
+                <span id="faq-icon-${idx}" class="text-indigo-400">＋</span>
+            </div>
+            <div id="faq-ans-${idx}" class="faq-answer text-sm opacity-80 leading-relaxed bg-white/5">${f.a}</div>`;
+        container.appendChild(item);
+    });
+}
+function toggleFAQ(idx) {
+    const ans  = document.getElementById(`faq-ans-${idx}`);
+    const icon = document.getElementById(`faq-icon-${idx}`);
+    const isOpen = ans.classList.contains('open');
+    document.querySelectorAll('.faq-answer').forEach(el => el.classList.remove('open'));
+    document.querySelectorAll('[id^="faq-icon-"]').forEach(el => el.innerText = '＋');
+    if (!isOpen) { ans.classList.add('open'); icon.innerText = '－'; }
+}
+document.getElementById("faqSearch").addEventListener("input", function() { loadFAQ(this.value); });
+
+/* ══════════════════════════════════════════
+   LESSONS
+══════════════════════════════════════════ */
+const lessonsData = [
+    {title:"How To Invest In Your 20's!",id:"yNaN5kYTNLY"},
+    {title:"How To Invest In Mutual Funds?",id:"ACpQo1a_RBk"},
+    {title:"What Not To Do With Money",id:"MVd0SOappiQ"},
+    {title:"How Compounding Works",id:"cosjtcWyWlI"},
+    {title:"13 Hacks For Wealth",id:"-FP7IVNN4bI"},
+    {title:"3 Best Financial Decisions",id:"soMHbU3Uqjk"},
+    {title:"Manage Your Money Now",id:"Ge075ffkfT4"},
+    {title:"SIPs & LUMPSUM",id:"1DRq8N7SpYc"},
+    {title:"Buy Or Rent A House?",id:"cpw4Cg3Gpx8"},
+    {title:"Regular Income Strategy",id:"oNcs95JtUUM"},
+    {title:"Emergency Funds",id:"g-hir-4WzfU"},
+    {title:"How To Invest Lumpsum",id:"1VbNCaMS-Lw"},
+    {title:"Investing Strategy",id:"0t_VoN_xYGY"},
+    {title:"Calculate Net Worth",id:"PszPKozElCc"},
+    {title:"Where To Invest?",id:"GbP2LXzyp2Q"},
+    {title:"Pyramid Investing",id:"qndFAkCvh6I"},
+    {title:"Track Your Money",id:"uYNfT6B2Hqg"},
+    {title:"How Much Money Needed?",id:"13nhoS_XYfg"},
+    {title:"Pick Mutual Funds",id:"FhI19ZW4ArM"}
+];
+lessonsData.forEach((l, i) => {
+    document.getElementById("lessonContainer").innerHTML += `
+    <div class="lesson-box">
+        <div class="lesson-header" onclick="toggleLesson(this)">${i+1}. ${l.title}</div>
+        <div class="lesson-content"><a href="https://youtu.be/${l.id}" target="_blank"><img src="https://img.youtube.com/vi/${l.id}/mqdefault.jpg"></a></div>
+    </div>`;
+});
+function toggleLesson(h) {
+    let c = h.nextElementSibling;
+    c.style.maxHeight = c.style.maxHeight ? null : c.scrollHeight + "px";
+}
+
+/* ══════════════════════════════════════════
+   SETTINGS
+══════════════════════════════════════════ */
+function setRating(val) {
+    currentRating = val;
+    document.querySelectorAll(".star").forEach((s, i) => s.classList.toggle("active", i < val));
+}
+function submitFeedback() {
+    if (!currentRating) { alert("Please select stars!"); return; }
+    alert("Feedback Submitted!");
+    document.getElementById("feedbackText").value = "";
+    setRating(0);
+}
+function toggleTheme() { document.body.classList.toggle("dark-mode"); }
+function logout() { localStorage.clear(); location.reload(); }
+
+/* ══════════════════════════════════════════
+   EXPORT
+══════════════════════════════════════════ */
+function exportCSV() {
+    let csv = "Date,Description,Type,Amount\n" + state.transactions.map(t => `${t.date},${t.desc},${t.type},${t.amt}`).join("\n");
+    let a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = "ledger.csv";
+    a.click();
+}
+function exportPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    doc.text("EduSpend Ledger", 20, 20);
+    state.transactions.forEach((t, i) => doc.text(`${t.date} | ${t.desc} | ₹${t.amt}`, 20, 30 + (i * 10)));
+    doc.save("ledger.pdf");
+}
+
+/* ══════════════════════════════════════════
+   INIT ON LOAD
+══════════════════════════════════════════ */
+window.onload = () => {
+    if (state.user) {
+        // Already logged in — hide login overlay, show home page first
+        document.getElementById("loginOverlay").style.display = "none";
+        init();
+        showHomePage();
+    }
+};
+</script>
+</body>
+</html>
